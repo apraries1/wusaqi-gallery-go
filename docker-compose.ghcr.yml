@@ -1,0 +1,15 @@
+# 每日一图版，锁定经验证的双架构镜像。管理员初始密码通过环境变量或同目录 .env 设置。
+# 默认仅监听本机，适用于 SSH 隧道或同机 HTTPS 反向代理。
+services:
+  gallery:
+    image: ghcr.io/apraries1/wusaqi-gallery-go@sha256:e44d7cea989c5daf3008222740ff10df0e69458e536205542b663adb0428ff0f
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8300}:80"
+    volumes:
+      - ./data:/data
+    environment:
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?请先设置管理员初始密码 ADMIN_PASSWORD}"
+      ADMIN_SYNC: "0"
+      TZ: Asia/Shanghai
