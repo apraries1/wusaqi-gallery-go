@@ -114,3 +114,18 @@ CREATE TABLE IF NOT EXISTS upload_sessions (
     UNIQUE(owner_id,client_id)
 );
 CREATE INDEX IF NOT EXISTS idx_upload_work ON upload_sessions(status,next_attempt);
+
+-- 每日一图：全站当天的图片（单行），以及本轮已展示过的图片。
+-- 本地零点自动换图，访问时补切；本轮全部展示完才清空 daily_seen 重新洗牌。
+CREATE TABLE IF NOT EXISTS daily_state (
+    id         INTEGER PRIMARY KEY CHECK(id=1),
+    day        TEXT NOT NULL,              -- 本地日期 YYYY-MM-DD（TZ）
+    image_id   TEXT NOT NULL,              -- 当天图片 images.id
+    round      INTEGER NOT NULL DEFAULT 1, -- 第几轮
+    skips      INTEGER NOT NULL DEFAULT 0, -- 当天管理员手动换图次数
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS daily_seen (
+    image_id TEXT PRIMARY KEY,             -- 本轮已展示（含手动跳过）的图片
+    shown_at TEXT NOT NULL
+);

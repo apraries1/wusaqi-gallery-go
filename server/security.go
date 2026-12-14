@@ -105,7 +105,7 @@ func (a *App) guard(r *http.Request) {
 	if b := a.one("SELECT * FROM bans WHERE ip=? AND until_ts>?", ip, time.Now().Unix()); b != nil {
 		fail(429, "banned ("+str(b["reason"])+")")
 	}
-	if strings.HasPrefix(r.URL.Path, "/api/random") {
+	if strings.HasPrefix(r.URL.Path, "/api/random") || strings.HasPrefix(r.URL.Path, "/api/daily") {
 		s := a.settings()
 		lim := num(s["rate_limit"])
 		if lim > 0 && !a.window("rate:"+ip, time.Minute, lim) {

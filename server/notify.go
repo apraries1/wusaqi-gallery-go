@@ -201,10 +201,19 @@ func (a *App) geo(ip string) string {
 func (a *App) background() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
+	midnight := time.NewTimer(a.untilDailySwitch())
+	defer midnight.Stop()
 	for {
 		select {
 		case <-a.stop:
 			return
+		case <-midnight.C:
+			a.withBackground(func() {
+				if !a.restorePending.Load() {
+					a.dailySnapshot(a.settings(), dailyOptions{})
+				}
+			})
+			midnight.Reset(a.untilDailySwitch())
 		case n := <-a.notifications:
 			a.withBackground(func() {
 				if ok, e := a.sendNotify(n); !ok {

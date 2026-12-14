@@ -144,6 +144,13 @@ func (a *App) random(w http.ResponseWriter, r *http.Request) {
 	if row == nil {
 		fail(404, "no images")
 	}
+	a.serveImageRow(w, r, row, u, s, r.URL.Path == "/api/random/image" || truth(r.URL.Query().Get("redirect")), nil)
+}
+
+// serveImageRow answers the random and daily endpoints: a 302 to the chosen
+// variant, or the image JSON with extra fields merged in. Guests get share
+// paths; signed-in and personal-token callers get internal viewing paths.
+func (a *App) serveImageRow(w http.ResponseWriter, r *http.Request, row, u M, s map[string]string, redirect bool, extra M) {
 	item := a.itemJSON(row, u)
 	a.setMediaCookie(w, r)
 	a.setViewerCookie(w, r, s)
@@ -167,9 +174,12 @@ func (a *App) random(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
-	if r.URL.Path == "/api/random/image" || truth(r.URL.Query().Get("redirect")) {
+	if redirect {
 		http.Redirect(w, r, p, 302)
 	} else {
+		for k, v := range extra {
+			item[k] = v
+		}
 		respond(w, item)
 	}
 }

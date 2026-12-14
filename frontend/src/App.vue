@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import Gallery from './views/Gallery.vue'
 import Random from './views/Random.vue'
+import Daily from './views/Daily.vue'
 import Upload from './views/Upload.vue'
 import Admin from './views/Admin.vue'
 import Login from './views/Login.vue'
@@ -17,11 +18,12 @@ import { changePassword, fmtSize, setUnauthHandler } from './api.js'
 import { i18n, t, setLang } from './i18n.js'
 
 const views = {
-  gallery: Gallery, random: Random, upload: Upload,
+  gallery: Gallery, daily: Daily, random: Random, upload: Upload,
   admin: Admin, login: Login, about: About,
 }
-// 需要登录的页面
-const locked = { random: true, upload: true, admin: true }
+// 需要登录的页面（随机图、每日一图在站点公开时游客也可访问）
+const locked = { random: true, daily: true, upload: true, admin: true }
+const publicWhenOpen = ['random', 'daily']
 const route = ref('gallery')
 // A single state prevents the account and navigation panels opening together.
 const openMenu = ref(null)
@@ -39,7 +41,7 @@ const pwdForm = ref({ old: '', new: '' })
 // 校验中（有 token 但还没验完）不闪锁屏：交给页面内的 ensureAuth 处理
 const needsLogin = computed(() => !!locked[route.value] || (site.site_public !== '1' && !['login', 'about'].includes(route.value)))
 const isLocked = computed(() =>
-  needsLogin.value && !(route.value === 'random' && site.site_public === '1') && !store.ok && (store.checked || !store.token))
+  needsLogin.value && !(publicWhenOpen.includes(route.value) && site.site_public === '1') && !store.ok && (store.checked || !store.token))
 const authPending = computed(() => needsLogin.value && !!store.token && !store.checked && !store.ok)
 
 // 全局「登录已失效」提示
@@ -142,6 +144,7 @@ onUnmounted(() => {
 
     <nav id="site-navigation" @click="closeMenus">
       <a href="#/gallery" :class="{ active: route === 'gallery' }">{{ t('画廊') }}</a>
+      <a href="#/daily" :class="{ active: route === 'daily' }">{{ t('每日一图') }}</a>
       <a href="#/random" :class="{ active: route === 'random' }">{{ t('随机图') }}</a>
       <a href="#/upload" :class="{ active: route === 'upload' }">{{ t('上传') }}</a>
       <a href="#/about" :class="{ active: route === 'about' }">{{ t('关于') }}</a>

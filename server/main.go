@@ -43,6 +43,8 @@ type App struct {
 	workerCancel              context.CancelFunc
 	workerWG                  sync.WaitGroup
 	telegram                  *telegramBot
+	dailyMu                   sync.Mutex
+	dailyClock                func() time.Time // tests only; nil uses time.Now
 }
 
 func newApp(data, web string) *App {
@@ -277,6 +279,10 @@ func (a *App) api(w http.ResponseWriter, r *http.Request) {
 		respond(w, M{"tags": out})
 	case (p == "/api/random" || p == "/api/random/image") && m == "GET":
 		a.random(w, r)
+	case (p == "/api/daily" || p == "/api/daily/image") && m == "GET":
+		a.daily(w, r, false)
+	case p == "/api/daily/next" && m == "POST":
+		a.daily(w, r, true)
 	case strings.HasPrefix(p, "/api/auth/"):
 		a.authRoute(w, r)
 	case (p == "/api/users" || strings.HasPrefix(p, "/api/users/")):

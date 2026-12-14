@@ -692,7 +692,29 @@ Object.assign(EN, {
  '开启后游客可浏览画廊并调用随机图接口，无需 Token；关闭后需登录或使用个人随机图 Token，公开图片外链失效':'When enabled, guests can browse and request random images without a token. Otherwise sign-in or a personal random-image token is required, and public image links stop working.',
 })
 
+Object.assign(EN, {
+ '每日一图':'Daily image',
+ '每日一图接口':'Daily image endpoint',
+ '每天 00:00 自动更换':'Changes automatically at 00:00 every day',
+ '不喜欢，换一张':'Not this one — next',
+ '切换中…':'Switching…',
+ '已换成下一张，全站同步更新':'Switched to the next image for everyone',
+ '图库只有一张可用图片':'Only one eligible image in the library',
+ '每日一图全站共用，由管理员手动切换。':'Everyone sees the same daily image; administrators can switch it.',
+ '同一天内返回同一张图片，零点后自动换下一张；整轮看完前不重复。':'Returns the same image all day and moves on after midnight. No repeats until every image has been shown.',
+ '私密图片和禁止外链标签的图片不参与轮播。':'Private images and tags with external links disabled are left out.',
+ '站点已开放，无需登录或 Token 即可获取每日一图。':'Public access is enabled. No sign-in or token is needed for the daily image.',
+ '复制个人每日一图接口':'Copy personal daily endpoint',
+ '复制每日一图接口':'Copy daily endpoint',
+ '复制公开每日一图接口':'Copy public daily endpoint',
+ '已复制个人每日一图接口':'Personal daily endpoint copied',
+ '已复制公开每日一图接口':'Public daily endpoint copied',
+ '每日一图公开外链已关闭':'Public daily image links are disabled',
+})
+
 const EN_PATTERNS = [
+  [/^第 (\d+) 轮 · 本轮第 (\d+) \/ (\d+) 张$/, m => `Round ${m[1]} · ${m[2]} of ${m[3]}`],
+  [/^每天 00:00（(.+?)）自动更换$/, m => `Changes automatically at 00:00 (${m[1]}) every day`],
   [/^(.+?)上传已达上限 (\d+) 张，请稍后再试或联系管理员$/, m => `${t(m[1])} upload limit reached (${m[2]}). Try later or ask the administrator.`],
   [/^超过单图上限 (\d+)MB$/, m => `Exceeds the per-image limit of ${m[1]} MB`],
   [/^quota exceeded \(left (\d+) KB\)$/, m => `Quota exceeded (${m[1]} KB left)`],

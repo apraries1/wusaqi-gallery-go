@@ -67,6 +67,16 @@ export const getRandom = (variant, token, tag = '') =>
 
 export const randomImageUrl = (variant, tag = '') => `/api/random/image?${new URLSearchParams({ variant, ...(tag ? { tag } : {}) })}`
 
+// ---------- 每日一图 ----------
+// 全站当天固定一张；daily 字段含日期、轮次进度、下次切换时间与是否可手动切换
+export const getDaily = (token) =>
+  fetch('/api/daily', { headers: auth(token), cache: 'no-store' }).then(json)
+
+// 管理员：不喜欢当前这张，换成本轮下一张（全站同步）
+export const nextDaily = (token, current) =>
+  fetch('/api/daily/next' + (current ? '?' + new URLSearchParams({ current }) : ''),
+    { method: 'POST', headers: auth(token) }).then(json)
+
 // ---------- 图片 ----------
 export async function uploadSessionRequest(token, method, path, value, headers = {}, signal) {
   const controller = new AbortController()

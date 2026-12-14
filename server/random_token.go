@@ -40,7 +40,8 @@ func (a *App) randomRequestUser(r *http.Request) M {
 	if u := a.user(r); u != nil {
 		return u
 	}
-	if r.Method == "GET" && (r.URL.Path == "/api/random" || r.URL.Path == "/api/random/image") {
+	// Personal read-only tokens work on the random and daily-image reads only.
+	if r.Method == "GET" && (r.URL.Path == "/api/random" || r.URL.Path == "/api/random/image" || r.URL.Path == "/api/daily" || r.URL.Path == "/api/daily/image") {
 		return a.randomTokenUser(r.URL.Query().Get("token"))
 	}
 	return nil
