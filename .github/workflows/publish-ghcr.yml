@@ -1,0 +1,68 @@
+name: Publish daily gallery to GHCR
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-ghcr.yml
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-gallery-ghcr
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'apraries1/wusaqi-gallery-go' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAGE: ghcr.io/apraries1/wusaqi-gallery-go
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the Linux images
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        id: build
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=Wusaqi Gallery with daily rotation
+      - name: Verify the published platforms and daily endpoint
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ref="$IMAGE@$DIGEST"
+          docker buildx imagetools inspect "$ref" --raw > "$RUNNER_TEMP/index.json"
+          for arch in amd64 arm64; do
+            jq -e --arg arch "$arch" 'any(.manifests[].platform; .os=="linux" and .architecture==$arch)' "$RUNNER_TEMP/index.json"
+          done
+          docker run -d --name gallery-check -p 127.0.0.1:18300:80 -e ADMIN_PASSWORD="$(openssl rand -hex 24)" "$ref"
+          trap 'docker rm -f gallery-check' EXIT
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:18300/api/health
+          status=$(curl -sS -o "$RUNNER_TEMP/empty.json" -w '%{http_code}' http://127.0.0.1:18300/api/daily)
+          test "$status" = 404
+          jq -e '.detail == "no images"' "$RUNNER_TEMP/empty.json"
+          echo "Verified linux/amd64 and linux/arm64 manifest: $ref" >> "$GITHUB_STEP_SUMMARY"
